@@ -544,7 +544,7 @@ describe("BatchModal", () => {
     ).toHaveValue("2099-12-31");
 
     expect(
-      submitButton("Save Changes")
+      await screen.findByRole("button", { name: "Save Changes" })
     ).toBeDisabled();
 
     expect(getBatch).toHaveBeenCalledWith(

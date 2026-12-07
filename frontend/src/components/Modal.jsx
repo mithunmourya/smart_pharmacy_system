@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useLayoutEffect, useId, useRef } from "react";
 
 export default function Modal({
   title,
@@ -9,7 +9,7 @@ export default function Modal({
   const dialogRef = useRef(null);
   const titleId = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     const previousOverflow = document.body.style.overflow;
 
