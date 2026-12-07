@@ -17,6 +17,7 @@ import StockOverview from "./pages/inventory/StockOverview";
 import NewSale from "./pages/sales/NewSale";
 import SalesHistory from "./pages/sales/SalesHistory";
 import MyPurchases from "./pages/purchases/MyPurchases";
+import ChatPage from "./pages/chat/ChatPage";
 
 import ProtectedRoute from "./routes/ProtectedRoute";
 import useAuth from "./hooks/useAuth";
@@ -77,6 +78,17 @@ export default function App() {
             path="/settings/change-password"
             element={<ChangePassword />}
           />
+
+          {/* AI Assistant — accessible only to the three pharmacy roles. */}
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={["Admin", "Pharmacist", "Customer"]}
+              />
+            }
+          >
+            <Route path="/chat" element={<ChatPage />} />
+          </Route>
 
           {/* Admin */}
           <Route

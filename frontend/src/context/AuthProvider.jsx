@@ -138,6 +138,9 @@ export default function AuthProvider({ children }) {
       value={{
         user: session?.user ?? null,
         isAuthenticated: Boolean(session),
+        // Chat panels use the same in-memory JWT as the existing API client.
+        // Never persist it or include it in rendered page content.
+        token: token && expiresAt > Date.now() ? token : null,
         login,
         logout,
         authenticatedRequest,

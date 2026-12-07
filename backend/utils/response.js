@@ -1,3 +1,4 @@
+
 const ok = (message, data = null) => ({
     status: 200,
     success: true,
@@ -54,7 +55,28 @@ const serverError = (message, data = null) => ({
     data
 });
 
+// ==========================================
+// AI CHATBOT — NEW RESPONSE HELPERS
+// ==========================================
+
+// HTTP 202: AI request is already processing
+const accepted = (message, data = null) => ({
+    status: 202,
+    success: true,
+    message,
+    data
+});
+
+// HTTP 503: AI service temporarily unavailable
+const serviceUnavailable = (message, data = null) => ({
+    status: 503,
+    success: false,
+    message,
+    data
+});
+
 module.exports = {
+    // Existing functions — unchanged
     ok,
     created,
     badRequest,
@@ -62,5 +84,9 @@ module.exports = {
     forbidden,
     notFound,
     conflict,
-    serverError
+    serverError,
+
+    // New AI chatbot functions
+    accepted,
+    serviceUnavailable
 };

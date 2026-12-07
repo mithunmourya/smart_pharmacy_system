@@ -6,6 +6,7 @@ const userRoutes = require("./routes/user.routes");
 const manufacturerRoutes = require("./routes/manufacturer.routes");
 const batchRoutes=require("./routes/batch.routes")
 const salesRoutes=require("./routes/sales.routes")
+const chatRoutes = require("./routes/chat.routes");
 
 const errorMiddleware = require("./middleware/error.middleware");
 
@@ -34,6 +35,7 @@ app.use("/manufacturers",manufacturerRoutes);
 app.use("/medicines", medicineRoutes);
 app.use("/batches",batchRoutes);
 app.use("/sales",salesRoutes);
+app.use("/chat",chatRoutes)
 
 // 404 Handler
 app.use((req, res) => {

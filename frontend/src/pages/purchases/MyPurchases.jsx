@@ -113,7 +113,7 @@ export default function MyPurchases() {
   });
 
   const visiblePurchases = [...filteredPurchases].sort((a, b) => {
-    let comparison = 0;
+    let comparison;
 
     if (sort.key === "created_at") {
       const first = timestamp(a.created_at);

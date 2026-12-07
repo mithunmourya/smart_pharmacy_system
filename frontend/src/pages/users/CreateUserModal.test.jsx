@@ -86,10 +86,6 @@ function fillValidForm({
   });
 }
 
-function submitForm() {
-  fireEvent.submit(createButton().closest("form"));
-}
-
 // =============================================
 // CREATE USER MODAL TESTS
 // =============================================

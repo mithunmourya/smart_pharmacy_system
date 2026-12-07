@@ -123,7 +123,7 @@ export default function SalesHistory() {
   });
 
   const visibleSales = [...filteredSales].sort((a, b) => {
-    let comparison = 0;
+    let comparison;
 
     if (sort.key === "created_at") {
       const first = timestamp(a.created_at);

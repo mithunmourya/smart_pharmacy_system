@@ -117,6 +117,17 @@ export default function Sidebar({ onNavigate }) {
           Dashboard
         </NavLink>
 
+        {(isAdmin || isPharmacist || isCustomer) && (
+          <NavLink
+            to="/chat"
+            end
+            onClick={onNavigate}
+            className={navigationClass}
+          >
+            AI Assistant
+          </NavLink>
+        )}
+
         {isCustomer && (
           <NavLink
             to="/my-purchases"

@@ -1,0 +1,18 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Backups and archives
+*.bak
+*.zip
+/phase729_backup_*/
+
+# Generated reports
+/backend/unit-test-results.txt
+/frontend/eslint-report.json
+/frontend/frontend-e2e-failures.txt
+/frontend/playwright-errors.txt
+
+# Local project reports
+/project-structure.txt

@@ -7,7 +7,12 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
 
   test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test/setup.js"],
-  },
+  environment: "jsdom",
+  setupFiles: ["./src/test/setup.js"],
+  exclude: [
+    "**/node_modules/**",
+    "**/e2e/**",
+    "**/dist/**"
+  ],
+},
 });

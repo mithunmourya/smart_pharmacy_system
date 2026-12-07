@@ -32,7 +32,22 @@ describe("Error Middleware", () => {
     test("should log the error", () => {
         errorMiddleware(err, req, res, next);
 
-        expect(console.error).toHaveBeenCalledWith(err);
+        expect(console.error).toHaveBeenCalledTimes(1);
+
+const logged = JSON.parse(
+    console.error.mock.calls[0][0]
+);
+
+expect(logged).toEqual({
+    event: "HTTP_UNEXPECTED_ERROR",
+    category: "application",
+    httpStatus: 500
+});
+
+// Sensitive details must never appear in logs.
+expect(
+    JSON.stringify(console.error.mock.calls)
+).not.toContain(err.message);
     });
 
 
@@ -71,7 +86,22 @@ describe("Error Middleware", () => {
 
         errorMiddleware(anotherError, req, res, next);
 
-        expect(console.error).toHaveBeenCalledWith(anotherError);
+        expect(console.error).toHaveBeenCalledTimes(1);
+
+const logged = JSON.parse(
+    console.error.mock.calls[0][0]
+);
+
+expect(logged).toEqual({
+    event: "HTTP_UNEXPECTED_ERROR",
+    category: "application",
+    httpStatus: 500
+});
+
+// Database error details must not be logged.
+expect(
+    JSON.stringify(console.error.mock.calls)
+).not.toContain(anotherError.message);
 
         expect(res.status).toHaveBeenCalledWith(500);
 
