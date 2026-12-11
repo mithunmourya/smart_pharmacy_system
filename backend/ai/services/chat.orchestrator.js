@@ -31,6 +31,40 @@ const {
 
 const DEFAULT_GENERATION_TIMEOUT_MS = 110000;
 
+// Optional production diagnostics. Never log questions, tool arguments,
+// tool results, API keys, tokens, DB URLs, or raw exception messages.
+function safeDiagnosticToken(value) {
+  return typeof value === "string" &&
+    /^[A-Za-z0-9_.-]{1,80}$/.test(value)
+      ? value
+      : "unknown";
+}
+
+function diagnosticErrorDetails(error) {
+  const status = Number.isInteger(error?.status)
+    ? error.status
+    : error?.statusCode;
+
+  return {
+    errorName: safeDiagnosticToken(error?.name),
+    errorCode: safeDiagnosticToken(error?.code),
+    causeCode: safeDiagnosticToken(error?.cause?.code),
+    status: Number.isInteger(status) && status >= 100 && status <= 599
+      ? status
+      : null,
+  };
+}
+
+function logChatDiagnostic(event, metadata = {}) {
+  if (process.env.AI_CHAT_DIAGNOSTICS !== "1") return;
+
+  console.info(
+    "[ai-chat][orchestrator]",
+    JSON.stringify({ event, ...metadata })
+  );
+}
+
+
 // ============================================================
 // 1. STANDARD AI ERRORS
 // ============================================================
@@ -301,6 +335,8 @@ function createChatOrchestrator({
     clientRequestId,
     signal,
   }) {
+    const diagnosticStart = Date.now();
+    let diagnosticStage = "validate_question";
 
     // ========================================================
     // STEP 1 - VALIDATE USER QUESTION
@@ -312,6 +348,11 @@ function createChatOrchestrator({
       safeContent =
         validateQuestion(content);
     } catch (error) {
+      logChatDiagnostic("failed", {
+        stage: diagnosticStage,
+        elapsedMs: Date.now() - diagnosticStart,
+        ...diagnosticErrorDetails(error),
+      });
       throw publicError(error);
     }
 
@@ -320,6 +361,7 @@ function createChatOrchestrator({
     // ========================================================
 
     let request;
+    diagnosticStage = "begin_message_request";
 
     try {
       request =
@@ -330,8 +372,19 @@ function createChatOrchestrator({
           clientRequestId,
         });
     } catch (error) {
+      logChatDiagnostic("failed", {
+        stage: diagnosticStage,
+        elapsedMs: Date.now() - diagnosticStart,
+        ...diagnosticErrorDetails(error),
+      });
       throw publicError(error);
     }
+
+    logChatDiagnostic("request_state", {
+      state: ["started", "completed", "processing"].includes(request?.state)
+        ? request.state
+        : "other",
+    });
 
     // ========================================================
     // STEP 3 - COMPLETED IDEMPOTENT REQUEST
@@ -394,6 +447,7 @@ function createChatOrchestrator({
       );
     }
 
+    diagnosticStage = "read_conversation_history";
     try {
 
       // ======================================================
@@ -416,6 +470,7 @@ function createChatOrchestrator({
       // STEP 7 - BUILD GEMINI MESSAGES
       // ======================================================
 
+      diagnosticStage = "build_gemini_messages";
       const input =
         makeMessages({
           role: user.role,
@@ -430,6 +485,7 @@ function createChatOrchestrator({
       // STEP 8 - PREPARE AUTHORIZED PHARMACY TOOLS
       // ======================================================
 
+      diagnosticStage = "prepare_pharmacy_tools";
       let toolOptions = {};
 
       if (enablePharmacyTools) {
@@ -520,6 +576,16 @@ function createChatOrchestrator({
       // STEP 9 - GENERATE GEMINI RESPONSE
       // ======================================================
 
+      diagnosticStage = "gemini_generate";
+      const generationStart = Date.now();
+      logChatDiagnostic("generation_started", {
+        role: ["Admin", "Pharmacist", "Customer"].includes(user?.role)
+          ? user.role
+          : "other",
+        toolsEnabled: enablePharmacyTools,
+        toolDefinitionCount: toolOptions.toolDefinitions?.length ?? 0,
+      });
+
       const generated =
         await withDeadline(
           (generationSignal) =>
@@ -535,6 +601,11 @@ function createChatOrchestrator({
 
           generationTimeoutMs
         );
+
+      logChatDiagnostic("generation_completed", {
+        durationMs: Date.now() - generationStart,
+      });
+      diagnosticStage = "validate_generated_response";
 
       // ======================================================
       // STEP 10 - VALIDATE GENERATED RESPONSE
@@ -570,6 +641,7 @@ function createChatOrchestrator({
       // Never save generated.text directly.
       // ======================================================
 
+      diagnosticStage = "apply_medical_safety";
       let safeAssistantText =
         applyBloodPressureSafety({
           question: safeContent,
@@ -591,6 +663,7 @@ function createChatOrchestrator({
       // authenticated secure tool session.
       // ======================================================
 
+      diagnosticStage = "validate_medical_citations";
       if (enablePharmacyTools) {
 
         const citationSession =
@@ -634,6 +707,7 @@ function createChatOrchestrator({
       // citation-checked response is saved.
       // ======================================================
 
+      diagnosticStage = "complete_message_request";
       const saved =
         await chatService.completeMessageRequest({
           user,
@@ -646,6 +720,10 @@ function createChatOrchestrator({
           content:
             safeAssistantText,
         });
+
+      logChatDiagnostic("completed", {
+        elapsedMs: Date.now() - diagnosticStart,
+      });
 
       // ======================================================
       // STEP 14 - RETURN PERSISTED MESSAGE
@@ -668,6 +746,11 @@ function createChatOrchestrator({
       };
 
     } catch (error) {
+      logChatDiagnostic("failed", {
+        stage: diagnosticStage,
+        elapsedMs: Date.now() - diagnosticStart,
+        ...diagnosticErrorDetails(error),
+      });
 
       // ======================================================
       // STEP 15 - FAILURE RECOVERY
@@ -687,9 +770,11 @@ function createChatOrchestrator({
           memoryVersion:
             request.memoryVersion,
         });
-      } catch (_) {
-        // Cleanup failure must not hide
-        // the original application error.
+      } catch (cleanupError) {
+        // Cleanup failure must not hide the original application error.
+        logChatDiagnostic("request_cleanup_failed", {
+          ...diagnosticErrorDetails(cleanupError),
+        });
       }
 
       throw publicError(error);

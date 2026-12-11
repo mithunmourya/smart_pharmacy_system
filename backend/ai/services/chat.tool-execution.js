@@ -46,6 +46,40 @@ const MEDICAL_CITATION_ID =
 const MAX_MEDICAL_CITATIONS =
   MAX_TOOL_CALLS * 8;
 
+// Optional production diagnostics. Never log questions, tool arguments,
+// tool results, API keys, tokens, DB URLs, or raw exception messages.
+function safeDiagnosticToken(value) {
+  return typeof value === "string" &&
+    /^[A-Za-z0-9_.-]{1,80}$/.test(value)
+      ? value
+      : "unknown";
+}
+
+function diagnosticErrorDetails(error) {
+  const status = Number.isInteger(error?.status)
+    ? error.status
+    : error?.statusCode;
+
+  return {
+    errorName: safeDiagnosticToken(error?.name),
+    errorCode: safeDiagnosticToken(error?.code),
+    causeCode: safeDiagnosticToken(error?.cause?.code),
+    status: Number.isInteger(status) && status >= 100 && status <= 599
+      ? status
+      : null,
+  };
+}
+
+function logChatDiagnostic(event, metadata = {}) {
+  if (process.env.AI_CHAT_DIAGNOSTICS !== "1") return;
+
+  console.info(
+    "[ai-chat][tools]",
+    JSON.stringify({ event, ...metadata })
+  );
+}
+
+
 // ============================================================
 // 2. SAFE ERROR HELPER
 // ============================================================
@@ -456,7 +490,11 @@ function createToolCallSession({
     toolCalls,
     { signal } = {}
   ) {
+    const diagnosticStart = Date.now();
+    let diagnosticStage = "validate_tool_batch";
+    let diagnosticTool = null;
 
+    try {
     checkAbort(signal);
 
     if (!Array.isArray(toolCalls)) {
@@ -522,6 +560,11 @@ function createToolCallSession({
       }
     );
 
+    logChatDiagnostic("batch_validated", {
+      role: auth.role,
+      toolCount: validated.length,
+    });
+
     // ========================================================
     // STEP 8 - EXECUTE TOOL CALLS SEQUENTIALLY
     // ========================================================
@@ -540,6 +583,11 @@ function createToolCallSession({
       usedIds.add(
         call.id
       );
+
+      diagnosticStage = "execute_registered_tool";
+      diagnosticTool = call.name;
+      const toolStart = Date.now();
+      logChatDiagnostic("tool_started", { tool: call.name });
 
       let result;
 
@@ -564,10 +612,14 @@ function createToolCallSession({
           });
 
       } catch (error) {
+        logChatDiagnostic("handler_failed", {
+          tool: call.name,
+          elapsedMs: Date.now() - toolStart,
+          ...diagnosticErrorDetails(error),
+        });
 
         // Convert known failures to safe results.
         // Unexpected failures propagate.
-
         result =
           safeToolFailure(error);
       }
@@ -581,6 +633,7 @@ function createToolCallSession({
       // STEP 9 - SERIALIZE VERIFIED TOOL RESULT
       // ======================================================
 
+      diagnosticStage = "serialize_tool_result";
       const content =
         serializeToolResult(
           result,
@@ -599,6 +652,7 @@ function createToolCallSession({
       // authenticated session.
       // ======================================================
 
+      diagnosticStage = "validate_medical_citation_ids";
       if (
         call.name ===
           MEDICAL_TOOL_NAME &&
@@ -650,6 +704,7 @@ function createToolCallSession({
       // Do not expose private citation session state.
       // ======================================================
 
+      diagnosticStage = "build_tool_response";
       results.push({
         tool_call_id:
           call.id,
@@ -659,9 +714,30 @@ function createToolCallSession({
 
         content,
       });
+      logChatDiagnostic("tool_completed", {
+        tool: call.name,
+        elapsedMs: Date.now() - toolStart,
+        resultBytes: Buffer.byteLength(content, "utf8"),
+        resultErrorCode: result?.error
+          ? safeDiagnosticToken(result.error.code)
+          : null,
+      });
     }
 
+    logChatDiagnostic("batch_completed", {
+      toolCount: results.length,
+      elapsedMs: Date.now() - diagnosticStart,
+    });
     return results;
+    } catch (error) {
+      logChatDiagnostic("batch_failed", {
+        stage: diagnosticStage,
+        tool: diagnosticTool,
+        elapsedMs: Date.now() - diagnosticStart,
+        ...diagnosticErrorDetails(error),
+      });
+      throw error;
+    }
   }
 
   // ==========================================================
