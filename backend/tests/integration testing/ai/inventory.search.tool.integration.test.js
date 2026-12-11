@@ -709,9 +709,8 @@ describe("Phase 5 - Inventory Search Integration", () => {
         /\bINNER JOIN manufacturers mf\b/i
       );
 
-      expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
-      );
+      expect(sql).toMatch(/\bLIMIT\s+3\b/i);
+      expect((sql.match(/\?/g) || []).length).toBe(3);
 
       expect(sql).not.toMatch(
         /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
@@ -723,7 +722,6 @@ describe("Phase 5 - Inventory Search Integration", () => {
         medicineAName,
         medicineAName,
         medicineAName,
-        "3",
       ]);
     } finally {
       spy.mockRestore();
