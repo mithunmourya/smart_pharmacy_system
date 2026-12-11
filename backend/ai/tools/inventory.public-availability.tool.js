@@ -100,15 +100,13 @@ async function checkPublicAvailability({
       mf.name ASC,
       m.medicine_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Retrieve one extra match for hasMore.
-  // String LIMIT values match the working
-  // prepared-statement convention in this project.
+  // Inline only the bounded, validated integer; search text stays bound.
   const [rows] = await db.execute(sql, [
     term,
-    String(limit + 1),
   ]);
 
   if (!Array.isArray(rows)) {

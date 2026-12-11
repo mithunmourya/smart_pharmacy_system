@@ -144,7 +144,8 @@ describe("Phase 5 - Medicine Search Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["Para", "21"]);
+      .toEqual(["Para"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is accepted", async () => {
@@ -155,7 +156,8 @@ describe("Phase 5 - Medicine Search Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["Para", "51"]);
+      .toEqual(["Para"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Search term is trimmed", async () => {
@@ -190,7 +192,8 @@ describe("Phase 5 - Medicine Search Tool", () => {
     );
 
     expect(sql).not.toContain(searchTerm);
-    expect(params).toEqual([searchTerm, "21"]);
+    expect(params).toEqual([searchTerm]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Only approved medicine fields are returned", async () => {

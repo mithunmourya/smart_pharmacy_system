@@ -248,15 +248,13 @@ async function getSalesByManufacturer({
       ${orderBy} DESC,
       mf.manufacturer_id ASC
 
-    LIMIT ?
+    LIMIT ${validated.limit}
   `;
 
-  // MySQL2 prepared-statement compatibility:
-  // pass the validated LIMIT integer as a string.
+  // Inline only the bounded, validated integer; date boundaries stay bound.
   const [rows] = await db.execute(sql, [
     validated.startEpoch,
     validated.endExclusiveEpoch,
-    String(validated.limit),
   ]);
 
   if (!Array.isArray(rows)) {

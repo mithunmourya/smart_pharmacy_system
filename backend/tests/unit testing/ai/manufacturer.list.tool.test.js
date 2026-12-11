@@ -110,7 +110,8 @@ describe("Phase 5 - Manufacturer Listing Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["21"]);
+      .toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is accepted", async () => {
@@ -120,7 +121,8 @@ describe("Phase 5 - Manufacturer Listing Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["51"]);
+      .toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Custom limit is applied", async () => {
@@ -130,7 +132,8 @@ describe("Phase 5 - Manufacturer Listing Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["6"]);
+      .toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+6\b/i);
   });
 
   test("SQL is read-only and bounded", async () => {
@@ -143,13 +146,14 @@ describe("Phase 5 - Manufacturer Listing Tool", () => {
     expect(sql).toMatch(/\bSELECT\b/i);
     expect(sql).toMatch(/\bFROM manufacturers\b/i);
     expect(sql).toMatch(/\bORDER BY\b/i);
-    expect(sql).toMatch(/\bLIMIT\s+\?/i);
+    expect(sql).toMatch(/\bLIMIT\s+\d+\b/i);
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
     );
 
-    expect(params).toEqual(["21"]);
+    expect(params).toEqual([]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Only approved manufacturer fields are returned", async () => {

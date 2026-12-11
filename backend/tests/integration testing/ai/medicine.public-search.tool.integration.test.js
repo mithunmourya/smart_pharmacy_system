@@ -1,6 +1,17 @@
 
 "use strict";
 
+// Fail before loading database configuration; existing database-identity and
+// fixture-cleanup guards below remain in force. Run with the supplied local
+// Jest driver guard to also validate the effective MySQL connection settings.
+if (
+  process.env.DB_NAME !== "smart_pharmacy_test" ||
+  !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST)
+) {
+  throw new Error("Integration tests require local smart_pharmacy_test.");
+}
+
+
 const db = require("../../../config/db");
 
 const {
@@ -691,7 +702,7 @@ describe("Phase 5 - Public Medicine Search Integration", () => {
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
@@ -708,9 +719,8 @@ describe("Phase 5 - Public Medicine Search Integration", () => {
       );
 
       expect(params).toEqual([
-        names.shared,
-        "3",
-      ]);
+        names.shared]);
+      expect(sql).toMatch(/\bLIMIT\s+3\b/i);
     } finally {
       spy.mockRestore();
     }

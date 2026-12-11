@@ -71,14 +71,14 @@ async function searchMedicines({
       m.name ASC,
       mf.name ASC,
       m.medicine_id ASC
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Fetch one extra row to determine whether more results exist.
- const [rows] = await db.execute(sql, [
-  term,
-  String(limit + 1),
-]);
+  // Inline only the bounded, validated limit; other values remain bound.
+  const [rows] = await db.execute(sql, [
+    term,
+  ]);
 
   const medicines = rows
     .slice(0, limit)

@@ -88,15 +88,13 @@ async function searchManufacturerMedicines({
       m.name ASC,
       m.medicine_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Fetch one extra row to detect additional results.
-  // String avoids the prepared LIMIT parameter issue
-  // discovered during the medicine search integration test.
+  // Inline only the bounded, validated integer; search text stays bound.
   const [rows] = await db.execute(sql, [
     searchTerm,
-    String(limit + 1),
   ]);
 
   // 5. Return only approved catalog fields.

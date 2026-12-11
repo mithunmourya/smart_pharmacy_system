@@ -242,14 +242,14 @@ async function getTopSellingMedicines({
       ${orderBy} DESC,
       si.medicine_id ASC
 
-    LIMIT ?
+    LIMIT ${validated.limit}
   `;
 
- const [rows] = await db.execute(sql, [
-  validated.startEpoch,
-  validated.endExclusiveEpoch,
-  String(validated.limit),
-]);
+  // Inline only the bounded, validated limit; other values remain bound.
+  const [rows] = await db.execute(sql, [
+    validated.startEpoch,
+    validated.endExclusiveEpoch,
+  ]);
 
   if (!Array.isArray(rows)) {
     throw invalidResult();

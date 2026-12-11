@@ -126,13 +126,12 @@ async function getMedicineBatches({
       b.expiry_date ASC,
       b.batch_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Fetch one extra row for hasMore.
   const [rows] = await db.execute(sql, [
     medicineId,
-    String(limit + 1),
   ]);
 
   // 5. Distinguish missing medicine from no batches.

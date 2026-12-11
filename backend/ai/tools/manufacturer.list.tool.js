@@ -50,14 +50,11 @@ async function listManufacturers({
     ORDER BY
       name ASC,
       manufacturer_id ASC
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
-  // Pass LIMIT as a string to remain compatible
-  // with the project's prepared-statement behavior.
-  const [rows] = await db.execute(sql, [
-    String(limit + 1),
-  ]);
+  // Inline only the bounded, validated integer to avoid LIMIT binding conflicts.
+  const [rows] = await db.execute(sql, []);
 
   const manufacturers = rows
     .slice(0, limit)

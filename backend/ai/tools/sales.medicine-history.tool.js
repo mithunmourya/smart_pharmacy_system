@@ -447,17 +447,15 @@ async function getMedicineSalesHistory(input = {}) {
     ORDER BY
       utc_day_number DESC
 
-    LIMIT ?
+    LIMIT ${validated.limit + 1}
   `;
 
   // Fetch one extra row to determine hasMore.
-  // MySQL2 requires a string for the LIMIT
-  // prepared-statement compatibility in this project.
+  // Inline only the bounded, validated integer; IDs and dates stay bound.
   const [historyRows] = await db.execute(
     historySql,
     [
       ...queryParams,
-      String(validated.limit + 1),
     ]
   );
 

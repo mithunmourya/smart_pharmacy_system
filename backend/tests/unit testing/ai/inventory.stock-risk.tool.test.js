@@ -546,9 +546,8 @@ describe(
         db.execute.mock.calls[0][1]
       ).toEqual([
         10,
-        10,
-        "21",
-      ]);
+        10]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("binds custom expiry window and limit", async () => {
@@ -561,9 +560,8 @@ describe(
         db.execute.mock.calls[0][1]
       ).toEqual([
         30,
-        30,
-        "11",
-      ]);
+        30]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+11\b/i);
     });
 
     test("binds maximum expiry window and limit", async () => {
@@ -576,9 +574,8 @@ describe(
         db.execute.mock.calls[0][1]
       ).toEqual([
         90,
-        90,
-        "51",
-      ]);
+        90]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
     });
 
     // ==========================================

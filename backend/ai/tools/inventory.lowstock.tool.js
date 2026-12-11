@@ -105,16 +105,13 @@ async function getLowStockMedicines({
       medicine_name ASC,
       medicine_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Fetch one additional row to determine hasMore.
-  // String LIMIT parameter matches the working
-  // prepared-statement approach in this project.
+  // Inline only the bounded, validated integer to avoid LIMIT binding conflicts.
 
-  const [rows] = await db.execute(sql, [
-    String(limit + 1),
-  ]);
+  const [rows] = await db.execute(sql, []);
 
   // ==========================================
   // 4. NORMALIZE RESULTS

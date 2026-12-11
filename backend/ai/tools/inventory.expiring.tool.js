@@ -151,15 +151,14 @@ async function getExpiringBatches({
       m.name ASC,
       b.batch_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
-  // Bind the validated expiry window and limit.
-  // Use strings for prepared-statement compatibility.
+  // Keep the validated expiry window bound. Only the bounded, validated
+  // LIMIT integer is inlined to avoid LIMIT parameter type conflicts.
   // Fetch one extra row to determine hasMore.
   const [rows] = await db.execute(sql, [
     String(withinDays),
-    String(limit + 1),
   ]);
 
   // ==========================================

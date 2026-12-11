@@ -138,7 +138,8 @@ describe("Phase 5 - Low-Stock Medicines Tool", () => {
 
     expect(
       db.execute.mock.calls[0][1]
-    ).toEqual(["21"]);
+    ).toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is accepted", async () => {
@@ -149,7 +150,8 @@ describe("Phase 5 - Low-Stock Medicines Tool", () => {
 
     expect(
       db.execute.mock.calls[0][1]
-    ).toEqual(["51"]);
+    ).toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Custom limit is applied", async () => {
@@ -160,7 +162,8 @@ describe("Phase 5 - Low-Stock Medicines Tool", () => {
 
     expect(
       db.execute.mock.calls[0][1]
-    ).toEqual(["6"]);
+    ).toEqual([]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+6\b/i);
   });
 
   test("SQL uses the existing low-stock view", async () => {
@@ -193,14 +196,15 @@ describe("Phase 5 - Low-Stock Medicines Tool", () => {
     expect(sql.trim()).toMatch(/^SELECT\b/i);
 
     expect(sql).toMatch(
-      /\bLIMIT\s+\?/i
+      /\bLIMIT\s+\d+\b/i
     );
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
     );
 
-    expect(params).toEqual(["21"]);
+    expect(params).toEqual([]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Zero stock is classified Critical", async () => {

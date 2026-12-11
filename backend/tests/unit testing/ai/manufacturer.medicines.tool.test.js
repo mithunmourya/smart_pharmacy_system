@@ -154,7 +154,8 @@ describe("Phase 5 - Manufacturer Medicine Search Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["Demo", "21"]);
+      .toEqual(["Demo"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is accepted", async () => {
@@ -165,7 +166,8 @@ describe("Phase 5 - Manufacturer Medicine Search Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["Demo", "51"]);
+      .toEqual(["Demo"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Manufacturer name is trimmed", async () => {
@@ -195,7 +197,7 @@ describe("Phase 5 - Manufacturer Medicine Search Tool", () => {
     expect(sql).toMatch(/\bINNER JOIN medicines m\b/i);
 
     expect(sql).toMatch(/LOCATE\s*\(/i);
-    expect(sql).toMatch(/LIMIT\s+\?/i);
+    expect(sql).toMatch(/LIMIT\s+\d+\b/i);
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
@@ -204,9 +206,8 @@ describe("Phase 5 - Manufacturer Medicine Search Tool", () => {
     expect(sql).not.toContain(manufacturerName);
 
     expect(params).toEqual([
-      manufacturerName,
-      "21",
-    ]);
+      manufacturerName]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("SQL wildcard characters remain parameterized", async () => {

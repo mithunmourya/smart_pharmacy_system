@@ -160,7 +160,8 @@ describe("Phase 5 - Medicine Batches Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual([5, "21"]);
+      .toEqual([5]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is accepted", async () => {
@@ -171,7 +172,8 @@ describe("Phase 5 - Medicine Batches Tool", () => {
     });
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual([5, "51"]);
+      .toEqual([5]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("SQL is read-only and parameterized", async () => {
@@ -200,13 +202,14 @@ describe("Phase 5 - Medicine Batches Tool", () => {
       /\bWHERE m\.medicine_id = \?/i
     );
 
-    expect(sql).toMatch(/\bLIMIT\s+\?/i);
+    expect(sql).toMatch(/\bLIMIT\s+\d+\b/i);
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
     );
 
-    expect(params).toEqual([5, "21"]);
+    expect(params).toEqual([5]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Availability checks all required conditions", async () => {

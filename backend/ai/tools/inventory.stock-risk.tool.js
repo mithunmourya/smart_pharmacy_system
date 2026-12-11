@@ -381,7 +381,7 @@ async function getStockRiskAnalysis(input = {}) {
         available_stock ASC,
         medicine_id ASC
 
-      LIMIT ?
+      LIMIT ${validated.limit + 1}
     )
 
     SELECT
@@ -400,14 +400,13 @@ async function getStockRiskAnalysis(input = {}) {
   `;
 
   // Fetch one extra record for hasMore.
-  // Use string LIMIT for MySQL2 compatibility.
+  // Inline only the bounded, validated integer; expiry windows stay bound.
 
   const [rows] = await db.execute(
     sql,
     [
       validated.withinDays,
       validated.withinDays,
-      String(validated.limit + 1),
     ]
   );
 

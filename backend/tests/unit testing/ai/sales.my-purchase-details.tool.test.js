@@ -301,9 +301,8 @@ describe(
           db.execute.mock.calls[1][1]
         ).toEqual([
           25,
-          202,
-          "51",
-        ]);
+          202]);
+        expect(db.execute.mock.calls[1][0]).toMatch(/\bLIMIT\s+51\b/i);
       }
     );
 
@@ -373,11 +372,8 @@ describe(
           101,
         ]);
 
-        expect(secondCall[1]).toEqual([
-          25,
-          101,
-          "51",
-        ]);
+        expect(secondCall[1]).toEqual([25, 101]);
+        expect(secondCall[0]).toMatch(/\bLIMIT\s+51\b/i);
       }
     );
 
@@ -455,7 +451,7 @@ describe(
         );
 
         expect(sql).toMatch(
-          /\bLIMIT\s+\?/i
+          /\bLIMIT\s+\d+\b/i
         );
 
         expect(sql).not.toMatch(
@@ -464,9 +460,8 @@ describe(
 
         expect(params).toEqual([
           25,
-          101,
-          "51",
-        ]);
+          101]);
+        expect(sql).toMatch(/\bLIMIT\s+51\b/i);
       }
     );
 
@@ -656,9 +651,8 @@ describe(
           db.execute.mock.calls[1][1]
         ).toEqual([
           25,
-          101,
-          "51",
-        ]);
+          101]);
+        expect(db.execute.mock.calls[1][0]).toMatch(/\bLIMIT\s+51\b/i);
       }
     );
 

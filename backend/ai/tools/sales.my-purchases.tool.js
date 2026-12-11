@@ -205,14 +205,13 @@ async function getMyPurchases(
       s.created_at DESC,
       s.sale_id DESC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // customerId comes ONLY from trusted auth.
   // Fetch one additional row for hasMore.
   const [rows] = await db.execute(sql, [
     customerId,
-    String(limit + 1),
   ]);
 
   if (!Array.isArray(rows)) {

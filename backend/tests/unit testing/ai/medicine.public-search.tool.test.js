@@ -153,7 +153,8 @@ describe(
       expect(result.query).toBe("Para");
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "21"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Maximum search length of 100 is accepted", async () => {
@@ -165,7 +166,8 @@ describe(
       });
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual([searchTerm, "21"]);
+        .toEqual([searchTerm]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     // ========================================
@@ -179,7 +181,8 @@ describe(
       });
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "21"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Maximum limit of 50 works", async () => {
@@ -190,7 +193,8 @@ describe(
       });
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "51"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
     });
 
     test("Custom limit is applied", async () => {
@@ -201,7 +205,8 @@ describe(
       });
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "6"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+6\b/i);
     });
 
     test("Limit and hasMore work", async () => {
@@ -252,7 +257,7 @@ describe(
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
@@ -260,9 +265,8 @@ describe(
       );
 
       expect(params).toEqual([
-        "Para",
-        "21",
-      ]);
+        "Para"]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Only active catalog records are selected", async () => {
@@ -335,9 +339,8 @@ describe(
       );
 
       expect(params).toEqual([
-        searchTerm,
-        "21",
-      ]);
+        searchTerm]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("SQL injection text is parameterized", async () => {
@@ -354,9 +357,8 @@ describe(
       expect(sql).not.toContain(searchTerm);
 
       expect(params).toEqual([
-        searchTerm,
-        "21",
-      ]);
+        searchTerm]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     // ========================================

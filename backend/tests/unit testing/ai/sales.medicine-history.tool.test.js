@@ -340,7 +340,7 @@ describe(
       );
     });
 
-    test("binds the validated limit as a string", async () => {
+    test("inlines the validated limit and preserves other bindings", async () => {
       await getMedicineSalesHistory({
         ...VALID_INPUT,
         limit: 5,
@@ -348,7 +348,8 @@ describe(
 
       const params = db.execute.mock.calls[2][1];
 
-      expect(params[3]).toBe("6");
+      expect(params).toHaveLength(3);
+      expect(db.execute.mock.calls[2][0]).toMatch(/\bLIMIT\s+6\b/i);
     });
 
     test("reports hasMore without truncating summary totals", async () => {

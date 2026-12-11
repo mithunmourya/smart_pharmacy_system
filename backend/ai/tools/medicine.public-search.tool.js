@@ -100,14 +100,13 @@ async function searchPublicMedicines({
       mf.name ASC,
       m.medicine_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
   // Fetch one additional row to detect
   // whether more matches exist.
   const [rows] = await db.execute(sql, [
     term,
-    String(limit + 1),
   ]);
 
   if (!Array.isArray(rows)) {

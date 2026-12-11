@@ -1,6 +1,17 @@
 
 "use strict";
 
+// Fail before loading database configuration; existing database-identity and
+// fixture-cleanup guards below remain in force. Run with the supplied local
+// Jest driver guard to also validate the effective MySQL connection settings.
+if (
+  process.env.DB_NAME !== "smart_pharmacy_test" ||
+  !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST)
+) {
+  throw new Error("Integration tests require local smart_pharmacy_test.");
+}
+
+
 const db = require("../../../config/db");
 
 const {
@@ -127,6 +138,9 @@ describe("Phase 5 - Low-Stock Integration", () => {
   }
 
   async function getExpectedPage(limit) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      throw new Error("Invalid test query limit.");
+    }
     const [rows] = await db.execute(
       `SELECT
          medicine_id,
@@ -141,8 +155,8 @@ describe("Phase 5 - Low-Stock Integration", () => {
          available_stock ASC,
          medicine_name ASC,
          medicine_id ASC
-       LIMIT ?`,
-      [String(limit + 1)]
+       LIMIT ${limit + 1}`,
+      []
     );
 
     const medicines = rows
@@ -796,14 +810,15 @@ describe("Phase 5 - Low-Stock Integration", () => {
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
         /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
       );
 
-      expect(params).toEqual(["6"]);
+      expect(params).toEqual([]);
+      expect(sql).toMatch(/\bLIMIT\s+6\b/i);
     } finally {
       spy.mockRestore();
     }

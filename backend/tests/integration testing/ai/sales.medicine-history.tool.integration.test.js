@@ -1,6 +1,17 @@
 
 "use strict";
 
+// Fail before loading database configuration; existing database-identity and
+// fixture-cleanup guards below remain in force. Run with the supplied local
+// Jest driver guard to also validate the effective MySQL connection settings.
+if (
+  process.env.DB_NAME !== "smart_pharmacy_test" ||
+  !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST)
+) {
+  throw new Error("Integration tests require local smart_pharmacy_test.");
+}
+
+
 // =====================================================
 // PHASE 7 - MEDICINE SALES HISTORY INTEGRATION TESTS
 //

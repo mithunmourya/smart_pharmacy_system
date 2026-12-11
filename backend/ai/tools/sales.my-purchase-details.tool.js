@@ -331,18 +331,17 @@ async function getMyPurchaseDetails(
 
     ORDER BY si.sale_item_id ASC
 
-    LIMIT ?
+    LIMIT ${MAX_ITEMS + 1}
   `;
 
   // Fetch one extra item to detect whether
-  // additional purchase items exist.
+  // additional purchase items exist. MAX_ITEMS is a fixed internal integer.
 
   const [itemRows] = await db.execute(
     itemsSql,
     [
       saleId,
       customerId,
-      String(MAX_ITEMS + 1),
     ]
   );
 

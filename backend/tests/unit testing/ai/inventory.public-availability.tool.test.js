@@ -148,7 +148,8 @@ describe(
       expect(result.query).toBe("Para");
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "21"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Maximum result limit is 50", async () => {
@@ -159,7 +160,8 @@ describe(
       });
 
       expect(db.execute.mock.calls[0][1])
-        .toEqual(["Para", "51"]);
+        .toEqual(["Para"]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
     });
 
     // ========================================
@@ -194,7 +196,7 @@ describe(
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
@@ -202,9 +204,8 @@ describe(
       );
 
       expect(params).toEqual([
-        "Para",
-        "21",
-      ]);
+        "Para"]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("SQL checks all inventory eligibility conditions", async () => {

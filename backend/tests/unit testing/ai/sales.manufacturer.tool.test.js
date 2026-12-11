@@ -199,9 +199,8 @@ describe("Phase 7 - Sales by Manufacturer Tool", () => {
 
     expect(params).toEqual([
       Date.UTC(2026, 10, 1) / 1000,
-      Date.UTC(2026, 11, 1) / 1000,
-      "10",
-    ]);
+      Date.UTC(2026, 11, 1) / 1000]);
+    expect(sql).toMatch(/\bLIMIT\s+10\b/i);
   });
 
   test("revenue ranking uses fixed SQL order", async () => {
@@ -235,7 +234,8 @@ describe("Phase 7 - Sales by Manufacturer Tool", () => {
 
     const params = db.execute.mock.calls[0][1];
 
-    expect(params[2]).toBe("5");
+    expect(params).toHaveLength(2);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+5\b/i);
   });
 
   test.each([

@@ -159,7 +159,8 @@ describe("Phase 5 - Expiring Batches Tool", () => {
     expect(result.expiryWindowDays).toBe(10);
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["10", "21"]);
+      .toEqual(["10"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Custom expiry window is applied", async () => {
@@ -171,7 +172,8 @@ describe("Phase 5 - Expiring Batches Tool", () => {
     expect(result.expiryWindowDays).toBe(30);
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["30", "21"]);
+      .toEqual(["30"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum expiry window of 90 days works", async () => {
@@ -184,7 +186,8 @@ describe("Phase 5 - Expiring Batches Tool", () => {
     expect(result.expiryWindowDays).toBe(90);
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["90", "51"]);
+      .toEqual(["90"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Minimum expiry window of 1 day works", async () => {
@@ -203,7 +206,8 @@ describe("Phase 5 - Expiring Batches Tool", () => {
     expect(result.count).toBe(1);
 
     expect(db.execute.mock.calls[0][1])
-      .toEqual(["1", "21"]);
+      .toEqual(["1"]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("SQL is read-only and parameterized", async () => {
@@ -232,14 +236,15 @@ describe("Phase 5 - Expiring Batches Tool", () => {
     );
 
     expect(sql).toMatch(
-      /\bLIMIT\s+\?/i
+      /\bLIMIT\s+\d+\b/i
     );
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
     );
 
-    expect(params).toEqual(["10", "21"]);
+    expect(params).toEqual(["10"]);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("SQL excludes inactive inventory", async () => {

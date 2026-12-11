@@ -145,9 +145,8 @@ describe(
       );
 
       expect(params).toEqual([
-        101,
-        "21",
-      ]);
+        101]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Another authenticated customer uses their own ID", async () => {
@@ -159,9 +158,8 @@ describe(
       expect(
         db.execute.mock.calls[0][1]
       ).toEqual([
-        202,
-        "21",
-      ]);
+        202]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test.each([
@@ -199,9 +197,8 @@ describe(
       expect(
         db.execute.mock.calls[0][1]
       ).toEqual([
-        101,
-        "21",
-      ]);
+        101]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("Maximum limit of 50 is accepted", async () => {
@@ -213,9 +210,8 @@ describe(
       expect(
         db.execute.mock.calls[0][1]
       ).toEqual([
-        101,
-        "51",
-      ]);
+        101]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
     });
 
     test("Custom limit is applied", async () => {
@@ -227,9 +223,8 @@ describe(
       expect(
         db.execute.mock.calls[0][1]
       ).toEqual([
-        101,
-        "6",
-      ]);
+        101]);
+      expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+6\b/i);
     });
 
     test.each([
@@ -316,7 +311,7 @@ describe(
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
@@ -324,9 +319,8 @@ describe(
       );
 
       expect(params).toEqual([
-        101,
-        "21",
-      ]);
+        101]);
+      expect(sql).toMatch(/\bLIMIT\s+21\b/i);
     });
 
     test("SQL orders purchases newest first", async () => {

@@ -1,6 +1,17 @@
 
 "use strict";
 
+// Fail before loading database configuration; existing database-identity and
+// fixture-cleanup guards below remain in force. Run with the supplied local
+// Jest driver guard to also validate the effective MySQL connection settings.
+if (
+  process.env.DB_NAME !== "smart_pharmacy_test" ||
+  !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST)
+) {
+  throw new Error("Integration tests require local smart_pharmacy_test.");
+}
+
+
 const db = require("../../../config/db");
 
 const {
@@ -110,6 +121,9 @@ describe("Phase 5 - Expiring Batches Integration", () => {
   // Uses DATEDIFF rather than the tool's
   // DATE_ADD expiry condition.
   async function expectedPage(withinDays, limit) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      throw new Error("Invalid test query limit.");
+    }
     const [rows] = await db.execute(
       `SELECT
          b.batch_id,
@@ -140,10 +154,9 @@ describe("Phase 5 - Expiring Batches Integration", () => {
          m.name ASC,
          b.batch_id ASC
 
-       LIMIT ?`,
+       LIMIT ${limit + 1}`,
       [
         withinDays,
-        String(limit + 1),
       ]
     );
 
@@ -630,7 +643,9 @@ describe("Phase 5 - Expiring Batches Integration", () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][1])
-        .toEqual(["10", "21"]);
+        .toEqual(["10"]);
+      expect(spy.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
+      expect(spy.mock.calls[0][0]).not.toMatch(/\bLIMIT\s+\?/i);
     } finally {
       spy.mockRestore();
     }
@@ -838,7 +853,7 @@ describe("Phase 5 - Expiring Batches Integration", () => {
       );
 
       expect(sql).toMatch(
-        /\bLIMIT\s+\?/i
+        /\bLIMIT\s+\d+\b/i
       );
 
       expect(sql).not.toMatch(
@@ -846,9 +861,8 @@ describe("Phase 5 - Expiring Batches Integration", () => {
       );
 
       expect(params).toEqual([
-        "30",
-        "3",
-      ]);
+        "30"]);
+      expect(sql).toMatch(/\bLIMIT\s+3\b/i);
     } finally {
       spy.mockRestore();
     }
