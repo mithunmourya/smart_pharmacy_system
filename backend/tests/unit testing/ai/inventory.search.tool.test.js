@@ -168,8 +168,8 @@ describe("Phase 5 - Inventory Search Tool", () => {
       "Para",
       "Para",
       "Para",
-      "21",
     ]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+21\b/i);
   });
 
   test("Maximum limit of 50 is supported", async () => {
@@ -183,8 +183,8 @@ describe("Phase 5 - Inventory Search Tool", () => {
       "Para",
       "Para",
       "Para",
-      "51",
     ]);
+    expect(db.execute.mock.calls[0][0]).toMatch(/\bLIMIT\s+51\b/i);
   });
 
   test("Search term is trimmed", async () => {
@@ -271,7 +271,7 @@ describe("Phase 5 - Inventory Search Tool", () => {
       /\bINNER JOIN manufacturers mf\b/i
     );
 
-    expect(sql).toMatch(/\bLIMIT\s+\?/i);
+    expect(sql).toMatch(/\bLIMIT\s+21\b/i);
 
     expect(sql).not.toMatch(
       /\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i
@@ -281,7 +281,6 @@ describe("Phase 5 - Inventory Search Tool", () => {
       "Para",
       "Para",
       "Para",
-      "21",
     ]);
   });
 

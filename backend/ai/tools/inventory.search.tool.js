@@ -156,16 +156,18 @@ async function searchInventory({
       b.expiry_date ASC,
       b.batch_id ASC
 
-    LIMIT ?
+    LIMIT ${limit + 1}
   `;
 
-  // Fetch one additional row to detect more results.
-  // MySQL prepared LIMIT values use strings here.
+  // The LIMIT value is safe to inline because it is strictly
+  // validated as an integer from 1 to 50 above. This avoids
+  // MySQL/TiDB prepared-statement parameter type conflicts for LIMIT.
+  // Search terms remain bound parameters, never interpolated into SQL.
+  // Fetch one extra row to detect whether more matches exist.
   const [rows] = await db.execute(sql, [
     term,
     term,
     term,
-    String(limit + 1),
   ]);
 
   // ==========================================
