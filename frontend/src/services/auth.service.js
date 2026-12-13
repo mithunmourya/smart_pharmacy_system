@@ -3,6 +3,9 @@ import { apiRequest, ApiError } from "./api";
 export async function loginUser({ email, password }) {
   const response = await apiRequest("/users/login", {
     method: "POST",
+    // Render Free services can take about a minute to start after inactivity.
+    // Override only the login request; all other API calls keep 15 seconds.
+    timeoutMs: 90000,
     body: {
       email: email.trim(),
       password,

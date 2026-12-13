@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../components/Button";
 import Input from "../../components/Input";
 import { loginUser } from "../../services/auth.service";
@@ -14,9 +14,22 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
+  const [isLongWait, setIsLongWait] = useState(false);
  
 
   const submittingRef = useRef(false);
+
+  // Keep the user informed when the server is waking from inactivity.
+  // This does not create another login request or alter credentials.
+  useEffect(() => {
+    if (!isSubmitting) return undefined;
+
+    const waitTimer = window.setTimeout(() => {
+      setIsLongWait(true);
+    }, 10000);
+
+    return () => window.clearTimeout(waitTimer);
+  }, [isSubmitting]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -68,6 +81,7 @@ export default function Login() {
     }
 
     submittingRef.current = true;
+    setIsLongWait(false);
     setIsSubmitting(true);
 
     try {
@@ -86,6 +100,7 @@ export default function Login() {
 } finally {
   submittingRef.current = false;
   setIsSubmitting(false);
+  setIsLongWait(false);
 }
   }
 
@@ -184,7 +199,11 @@ export default function Login() {
   role="status"
   className="text-sm leading-relaxed text-text-secondary"
 >
-  {isSubmitting ? "Checking your credentials..." : ""}
+  {isSubmitting
+    ? isLongWait
+      ? "Still connecting to the server. First sign-in after inactivity may take longer."
+      : "Checking your credentials..."
+    : ""}
 </p>
       </form>
     </section>

@@ -1,5 +1,10 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
 
+// Keep normal API calls responsive. Login may need more time when a
+// sleeping Render Free service starts up on the first request.
+const DEFAULT_TIMEOUT_MS = 15000;
+const MAX_TIMEOUT_MS = 120000;
+
 export class ApiError extends Error {
   constructor(message, status = 0, data = null) {
     super(message);
@@ -11,7 +16,7 @@ export class ApiError extends Error {
 
 export async function apiRequest(
   path,
-  { method = "GET", body, token } = {}
+  { method = "GET", body, token, timeoutMs = DEFAULT_TIMEOUT_MS } = {}
 ) {
   if (!BASE_URL) {
     throw new ApiError("VITE_API_BASE_URL is not configured.");
@@ -29,8 +34,19 @@ export async function apiRequest(
     headers.Authorization = `Bearer ${token}`;
   }
 
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1000 ||
+    timeoutMs > MAX_TIMEOUT_MS
+  ) {
+    throw new ApiError("Invalid API request timeout configuration.");
+  }
+
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    timeoutMs
+  );
 
   try {
     const response = await fetch(`${BASE_URL}${path}`, {
