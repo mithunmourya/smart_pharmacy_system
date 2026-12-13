@@ -14,6 +14,79 @@
 // of the new Admin LangGraph workflow.
 // =====================================================
 
+// =====================================================
+// OPTIONAL GEMINI CHAIN DIAGNOSTICS
+//
+// Enable only for troubleshooting with:
+// AI_GEMINI_CHAIN_DIAGNOSTICS=1
+//
+// Logs fixed stage names and bounded error identifiers.
+// Never log prompts, tool arguments, responses, API keys,
+// project identifiers, provider messages or stack traces.
+// =====================================================
+
+function safeDiagnosticToken(value) {
+  return typeof value === "string" &&
+    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(value)
+      ? value
+      : "unknown";
+}
+
+function safeDiagnosticCode(error) {
+  const candidates = [
+    error?.code,
+    error?.response?.data?.error?.status,
+    error?.error?.status,
+  ];
+
+  for (const candidate of candidates) {
+    const token = safeDiagnosticToken(candidate);
+    if (token !== "unknown") {
+      return token;
+    }
+  }
+
+  return "unknown";
+}
+
+function safeDiagnosticStatus(error) {
+  const candidates = [
+    error?.status,
+    error?.statusCode,
+    error?.response?.status,
+    error?.code,
+  ];
+
+  for (const candidate of candidates) {
+    const value = typeof candidate === "string" &&
+      /^[1-5][0-9]{2}$/.test(candidate)
+        ? Number(candidate)
+        : candidate;
+
+    if (Number.isInteger(value) && value >= 100 && value <= 599) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function logGeminiDiagnostic(component, event, details = {}) {
+  if (process.env.AI_GEMINI_CHAIN_DIAGNOSTICS !== "1") {
+    return;
+  }
+
+  // Diagnostic logging must never interrupt a request.
+  try {
+    console.warn(
+      `[gemini-chain][${component}]`,
+      JSON.stringify({ event, ...details })
+    );
+  } catch (_) {
+    // Never change provider or tool execution behavior.
+  }
+}
+
 class GeminiAdapterError extends Error {
   constructor(code, message, status, details = {}) {
     super(message);
@@ -591,6 +664,8 @@ function createGeminiAdapter({
     }
 
     let toolsWereExecuted = false;
+    let diagnosticStage = "create_model";
+    let diagnosticRound = 0;
 
     try {
       const model = await createModel({
@@ -616,6 +691,7 @@ function createGeminiAdapter({
 
       let runnable = model;
 
+      diagnosticStage = "bind_tools";
       if (toolsRequested) {
         if (
           typeof model.bindTools !== "function"
@@ -658,11 +734,23 @@ function createGeminiAdapter({
           throw cancelled();
         }
 
+        diagnosticRound = round + 1;
+        diagnosticStage = "invoke_model";
+
+        if (toolsRequested) {
+          logGeminiDiagnostic("adapter", "round_started", {
+            round: diagnosticRound,
+            afterCompletedToolBatch: toolsWereExecuted,
+          });
+        }
+
         const response =
           await runnable.invoke(
             [...conversation],
             invokeOptions
           );
+
+        diagnosticStage = "inspect_model_response";
 
         if (signal?.aborted) {
           throw cancelled();
@@ -696,6 +784,7 @@ function createGeminiAdapter({
             : [];
 
         if (calls.length === 0) {
+          diagnosticStage = "extract_final_answer";
           const text = extractText(response);
 
           if (!text) {
@@ -730,6 +819,7 @@ function createGeminiAdapter({
         conversation.push(response);
 
         let toolResults;
+        diagnosticStage = "execute_tool_batch";
 
         try {
           toolResults =
@@ -767,6 +857,8 @@ function createGeminiAdapter({
           );
         }
 
+        diagnosticStage = "build_tool_messages";
+
         for (const result of toolResults) {
           const toolMessage =
             await makeToolMessage(result);
@@ -786,6 +878,18 @@ function createGeminiAdapter({
       );
 
     } catch (error) {
+      if (toolsRequested) {
+        logGeminiDiagnostic("adapter", "chain_failed", {
+          stage: diagnosticStage,
+          round: diagnosticRound,
+          completedToolBatch: toolsWereExecuted,
+          errorName: safeDiagnosticToken(error?.name),
+          errorCode: safeDiagnosticCode(error),
+          errorStatus: safeDiagnosticStatus(error),
+          cancelled: Boolean(signal?.aborted),
+        });
+      }
+
       if (signal?.aborted) {
         throw cancelled();
       }

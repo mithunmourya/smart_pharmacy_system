@@ -1477,3 +1477,70 @@ describe(
 
   }
 );
+
+// ==================================================
+// OPTIONAL DIAGNOSTICS REGRESSION TESTS
+// ==================================================
+
+describe("Gemini adapter opt-in chain diagnostics", () => {
+  const previousValue = process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+  let warning;
+
+  beforeEach(() => {
+    warning = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warning.mockRestore();
+    if (previousValue === undefined) {
+      delete process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+    } else {
+      process.env.AI_GEMINI_CHAIN_DIAGNOSTICS = previousValue;
+    }
+  });
+
+  test("shows the provider failure stage, never raw provider messages", async () => {
+    process.env.AI_GEMINI_CHAIN_DIAGNOSTICS = "1";
+    const h = createHarness();
+    const session = createMockSession();
+    h.boundInvoke
+      .mockResolvedValueOnce(toolResponse([makeCall()]))
+      .mockRejectedValueOnce(Object.assign(
+        new Error("SECRET_PRIVATE_PROVIDER_MESSAGE"),
+        { status: 503, code: "UNAVAILABLE" }
+      ));
+
+    await expect(
+      h.adapter.generateText(requestOptions(session))
+    ).rejects.toMatchObject({
+      code: "AI_TOOL_CHAIN_INTERRUPTED",
+      status: 400,
+    });
+
+    const logs = warning.mock.calls.map((parts) => parts.join(" ")).join("\n");
+    expect(logs).toContain('"event":"chain_failed"');
+    expect(logs).toContain('"stage":"invoke_model"');
+    expect(logs).toContain('"round":2');
+    expect(logs).toContain('"completedToolBatch":true');
+    expect(logs).toContain('"errorCode":"UNAVAILABLE"');
+    expect(logs).toContain('"errorStatus":503');
+    expect(logs).not.toContain("SECRET_PRIVATE_PROVIDER_MESSAGE");
+    expect(session.runToolCalls).toHaveBeenCalledTimes(1);
+    expect(h.boundInvoke).toHaveBeenCalledTimes(2);
+  });
+
+  test("diagnostics are silent when the flag is disabled", async () => {
+    delete process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+    const h = createHarness();
+    const session = createMockSession();
+    h.boundInvoke
+      .mockResolvedValueOnce(toolResponse([makeCall()]))
+      .mockRejectedValueOnce(new Error("provider failed"));
+
+    await expect(
+      h.adapter.generateText(requestOptions(session))
+    ).rejects.toHaveProperty("code", "AI_TOOL_CHAIN_INTERRUPTED");
+
+    expect(warning).not.toHaveBeenCalled();
+  });
+});

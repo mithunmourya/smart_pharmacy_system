@@ -1390,3 +1390,74 @@ describe(
 
   }
 );
+
+// ==================================================
+// OPTIONAL DIAGNOSTICS REGRESSION TESTS
+// ==================================================
+
+describe("Gemini key-manager opt-in chain diagnostics", () => {
+  const previousValue = process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+  let warning;
+
+  beforeEach(() => {
+    warning = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    warning.mockRestore();
+    if (previousValue === undefined) {
+      delete process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+    } else {
+      process.env.AI_GEMINI_CHAIN_DIAGNOSTICS = previousValue;
+    }
+  });
+
+  test("records why fallback was blocked, without rotating or leaking secrets", async () => {
+    process.env.AI_GEMINI_CHAIN_DIAGNOSTICS = "1";
+    const h = createHarness();
+    const session = createToolSession();
+    h.generateText.mockImplementationOnce(async () => {
+      session.setUsedCount(1);
+      throw Object.assign(new Error("SECRET_PROVIDER_MESSAGE"), {
+        code: "RESOURCE_EXHAUSTED",
+        status: 429,
+      });
+    });
+
+    await expect(
+      h.manager.generate("Show purchases", toolOptions(session))
+    ).rejects.toMatchObject({
+      code: "AI_TOOL_CHAIN_INTERRUPTED",
+      status: 503,
+    });
+
+    const logs = warning.mock.calls.map((parts) => parts.join(" ")).join("\n");
+    expect(logs).toContain('"event":"fallback_blocked_after_tool"');
+    expect(logs).toContain('"slot":1');
+    expect(logs).toContain('"errorCode":"RESOURCE_EXHAUSTED"');
+    expect(logs).toContain('"errorStatus":429');
+    expect(logs).not.toContain("SECRET_PROVIDER_MESSAGE");
+    expect(logs).not.toContain("test-key-1");
+    expect(logs).not.toContain("test-project-1");
+    expect(h.generateText).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not print diagnostic details without opt-in", async () => {
+    delete process.env.AI_GEMINI_CHAIN_DIAGNOSTICS;
+    const h = createHarness();
+    const session = createToolSession();
+    h.generateText.mockImplementationOnce(async () => {
+      session.setUsedCount(1);
+      throw Object.assign(new Error("SECRET_PROVIDER_MESSAGE"), {
+        code: "UNAVAILABLE", status: 503,
+      });
+    });
+
+    await expect(
+      h.manager.generate("Show purchases", toolOptions(session))
+    ).rejects.toHaveProperty("code", "AI_TOOL_CHAIN_INTERRUPTED");
+
+    expect(warning).not.toHaveBeenCalled();
+    expect(h.generateText).toHaveBeenCalledTimes(1);
+  });
+});

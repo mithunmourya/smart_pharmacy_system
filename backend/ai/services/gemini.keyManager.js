@@ -12,6 +12,79 @@
 // No direct database or Gemini API access.
 // ==========================================
 
+// =====================================================
+// OPTIONAL GEMINI CHAIN DIAGNOSTICS
+//
+// Enable only for troubleshooting with:
+// AI_GEMINI_CHAIN_DIAGNOSTICS=1
+//
+// Logs fixed stage names and bounded error identifiers.
+// Never log prompts, tool arguments, responses, API keys,
+// project identifiers, provider messages or stack traces.
+// =====================================================
+
+function safeDiagnosticToken(value) {
+  return typeof value === "string" &&
+    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(value)
+      ? value
+      : "unknown";
+}
+
+function safeDiagnosticCode(error) {
+  const candidates = [
+    error?.code,
+    error?.response?.data?.error?.status,
+    error?.error?.status,
+  ];
+
+  for (const candidate of candidates) {
+    const token = safeDiagnosticToken(candidate);
+    if (token !== "unknown") {
+      return token;
+    }
+  }
+
+  return "unknown";
+}
+
+function safeDiagnosticStatus(error) {
+  const candidates = [
+    error?.status,
+    error?.statusCode,
+    error?.response?.status,
+    error?.code,
+  ];
+
+  for (const candidate of candidates) {
+    const value = typeof candidate === "string" &&
+      /^[1-5][0-9]{2}$/.test(candidate)
+        ? Number(candidate)
+        : candidate;
+
+    if (Number.isInteger(value) && value >= 100 && value <= 599) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function logGeminiDiagnostic(component, event, details = {}) {
+  if (process.env.AI_GEMINI_CHAIN_DIAGNOSTICS !== "1") {
+    return;
+  }
+
+  // Diagnostic logging must never interrupt a request.
+  try {
+    console.warn(
+      `[gemini-chain][${component}]`,
+      JSON.stringify({ event, ...details })
+    );
+  } catch (_) {
+    // Never change provider or tool execution behavior.
+  }
+}
+
 class GeminiKeyManagerError extends Error {
   constructor(code, message, status) {
     super(message);
@@ -275,6 +348,10 @@ function createGeminiKeyManager({
       if (
         toolSession.getUsedCount() !== 0
       ) {
+        logGeminiDiagnostic("key-manager", "used_session_rejected", {
+          executedToolCalls: toolSession.getUsedCount(),
+        });
+
         throw new GeminiKeyManagerError(
           "AI_TOOL_CHAIN_INTERRUPTED",
           "Tool-assisted AI generation failed",
@@ -436,6 +513,14 @@ function createGeminiKeyManager({
           toolsRequested &&
           toolSession.getUsedCount() > 0
         ) {
+          logGeminiDiagnostic("key-manager", "fallback_blocked_after_tool", {
+            slot,
+            executedToolCalls: toolSession.getUsedCount(),
+            errorName: safeDiagnosticToken(error?.name),
+            errorCode: safeDiagnosticCode(error),
+            errorStatus: safeDiagnosticStatus(error),
+          });
+
           throw new GeminiKeyManagerError(
             "AI_TOOL_CHAIN_INTERRUPTED",
             "Tool-assisted AI generation failed",
